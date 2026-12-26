@@ -113,7 +113,9 @@ ssh user@linux-host 'WLR_BACKENDS=wayland WAYLAND_DISPLAY=wayland-mac sway'
 Sway's output appears as a macOS window (title `wlroots - WL-1`), and apps
 launched inside sway connect to sway's own socket as usual. Tested with sway
 1.12 / wlroots 0.20 rendering through the software (pixman) renderer; expect
-software-rendering performance.
+software-rendering performance. When started via `easy.sh`, sway runs with
+`$mod` set to `Mod1` (Alt/Option) instead of the default `Mod4` (Super); the
+guest's own config file is left unchanged (a rewritten copy is used).
 
 ## X11
 

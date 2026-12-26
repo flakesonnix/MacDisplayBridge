@@ -238,7 +238,11 @@ trap cleanup EXIT INT TERM
     || { echo "easy.sh: compositor did not start — see viewer output above" >&2; exit 1; }
 
 case "$MODE" in
-    sway) "${SSH[@]}" "$HOST" "$RT WLR_BACKENDS=wayland WAYLAND_DISPLAY=wayland-mac sway" ;;
+    sway)
+        # Launch sway with Mod1 (Alt) instead of the default Mod4 (Super):
+        # copy the guest's sway config and rewrite only the $mod line.
+        "${SSH[@]}" "$HOST" "RT=\$HOME/.macdisplay-runtime; SRC=\$HOME/.config/sway/config; [ -f \"\$SRC\" ] || SRC=/etc/sway/config; if [ -f \"\$SRC\" ]; then sed 's/^set \\\$mod Mod4/set \$mod Mod1/' \"\$SRC\" > \"\$RT/sway-config\"; else printf 'set \$mod Mod1\\nbindsym \$mod+Return exec foot\\n' > \"\$RT/sway-config\"; fi"
+        "${SSH[@]}" "$HOST" "$RT WLR_BACKENDS=wayland WAYLAND_DISPLAY=wayland-mac sway -c \$HOME/.macdisplay-runtime/sway-config" ;;
     demo) "${SSH[@]}" "$HOST" "$RT WAYLAND_DISPLAY=wayland-mac ./macdisplay-guest/macdisplay-demo" ;;
     *) usage ;;
 esac
