@@ -13,11 +13,23 @@ The Wayland demo running on Linux, shown as two native macOS windows on the desk
 ![Wayland demo window](docs/screenshots/wayland-demo.png)
 ![Second Wayland demo window](docs/screenshots/wayland-second-window.png)
 ![Sway running nested, with a foot terminal](docs/screenshots/wayland-sway-nested.png)
+![Sway started via easy.sh](docs/screenshots/easy-sway.png)
 
 ## Wayland
 
 On the Mac, install the Apple Command Line Tools if needed, then run `make`
 from this directory. The viewer is `build/macdisplay-wayland`.
+
+Once the guest component below is built, `easy.sh` starts everything with one
+command — viewer, guest compositor, and sway nested inside it:
+
+```sh
+./easy.sh user@linux-host          # sway nested, shown on your Mac
+./easy.sh user@linux-host demo     # just the demo app window
+```
+
+Ctrl+C stops both sides. Set `MDB_SSH="ssh -F cfg -p 2222"` if your SSH setup
+needs extra options.
 
 On the Linux host, install the compiler and Wayland development dependencies
 (Debian/Ubuntu package names):
