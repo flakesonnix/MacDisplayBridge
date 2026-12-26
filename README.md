@@ -36,7 +36,10 @@ With no arguments it uses the first reachable Linux alias from
 (using the portable QEMU and ISO from `~/Library/Application Support/NixOS
 Disk`), installs sway and the build dependencies inside it, and stays running
 for instant reuse on the next run (`MDB_VM_STOP=1 ./easy.sh` shuts it down on
-exit). Ctrl+C stops sway/the demo and the viewer. Set
+exit). Inside the VM, the user `wayland` has passwordless sudo, so
+`sudo apk add …` works when you SSH in (state config:
+`~/.local/share/macdisplaybridge/vm/ssh_config`). Ctrl+C stops sway/the demo
+and the viewer. Set
 `MDB_SSH="ssh -F cfg -p 2222"` if your SSH setup needs extra options.
 
 On the Linux host, install the compiler and Wayland development dependencies

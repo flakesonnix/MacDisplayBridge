@@ -78,7 +78,7 @@ ensure_vm() {
     local pid=""
     [ -f "$VM_DIR/qemu.pid" ] && pid=$(cat "$VM_DIR/qemu.pid")
     if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
-        if ssh -F "$VM_DIR/ssh_config" -o BatchMode=yes -o ConnectTimeout=5 wayland-vm true 2>/dev/null; then
+        if ssh -F "$VM_DIR/ssh_config" -o BatchMode=yes -o ConnectTimeout=5 wayland-vm 'sudo -n true' 2>/dev/null; then
             echo "easy.sh: reusing running VM (port $port)"
             return 0
         fi
@@ -163,8 +163,9 @@ except TimeoutError:
 run("echo MDB_SHELL_READY", 60)
 run("printf '%s\\n' 'https://dl-cdn.alpinelinux.org/alpine/v3.25/main' 'https://dl-cdn.alpinelinux.org/alpine/v3.25/community' > /etc/apk/repositories", 30, check=True)
 run("ip link set eth0 up; udhcpc -i eth0 || true", 90)
-run("apk add --no-cache openssh sway swaybg xwayland foot font-dejavu build-base pkgconf linux-headers wayland-dev wayland-protocols libxkbcommon-dev xkeyboard-config", 1500, check=True)
+run("apk add --no-cache openssh sudo sway swaybg xwayland foot font-dejavu build-base pkgconf linux-headers wayland-dev wayland-protocols libxkbcommon-dev xkeyboard-config", 1500, check=True)
 run("adduser -D wayland 2>/dev/null; passwd -d wayland; mkdir -p /home/wayland/.ssh", 60, check=True)
+run("printf 'wayland ALL=(ALL) NOPASSWD: ALL\\n' > /etc/sudoers.d/wayland; chmod 440 /etc/sudoers.d/wayland; su wayland -c 'sudo -n whoami' | grep -qx root", 60, check=True)
 run(f"wget -q -O /home/wayland/.ssh/authorized_keys http://10.0.2.2:{http_port}/id_ed25519.pub", 60, check=True)
 run("chmod 700 /home/wayland/.ssh; chmod 600 /home/wayland/.ssh/authorized_keys; chown -R wayland:wayland /home/wayland; test -s /home/wayland/.ssh/authorized_keys", 60, check=True)
 run("rc-service sshd start || /usr/sbin/sshd", 60, check=True)
