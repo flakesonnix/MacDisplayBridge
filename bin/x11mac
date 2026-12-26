@@ -1,0 +1,154 @@
+#!/bin/bash
+set -u
+
+xquartz_bin=${XQUARTZ_BIN:-/opt/X11/bin}
+xset=$xquartz_bin/xset
+xauth=$xquartz_bin/xauth
+
+usage() {
+    cat <<'EOF'
+Usage:
+  x11mac doctor
+  x11mac run [--] PROGRAM [ARG ...]
+  x11mac demo
+  x11mac ssh [--trusted] [SSH_OPTIONS ...] [--] HOST [COMMAND [ARG ...]]
+  x11mac help
+
+doctor  Check XQuartz tools and the current X11 connection.
+run     Run a local X11 program, starting XQuartz if needed.
+demo    Open the local XQuartz xclock demo.
+ssh     Forward X11 from a Linux SSH host (untrusted by default).
+        --trusted opts into trusted forwarding for a host you trust.
+        Uses a fresh SSH connection by default to apply these X11 settings.
+
+An inherited DISPLAY and XAUTHORITY are respected. If DISPLAY is unset,
+x11mac looks for the XQuartz display in the macOS launchd session.
+Set XQUARTZ_BIN to an alternate XQuartz bin directory if needed. For SSH,
+use an absolute path without spaces or other shell special characters.
+EOF
+}
+
+fail() {
+    printf 'x11mac: %s\n' "$*" >&2
+    exit 1
+}
+
+usage_error() {
+    printf 'x11mac: %s\n\n' "$*" >&2
+    usage >&2
+    exit 2
+}
+
+need_tool() {
+    if [[ ! -x $1 ]]; then
+        fail "Missing $1. Install XQuartz from https://www.xquartz.org/ or check XQUARTZ_BIN."
+    fi
+}
+
+resolve_display() {
+    if [[ -n ${DISPLAY:-} ]]; then
+        printf '%s\n' "$DISPLAY"
+    else
+        launchctl getenv DISPLAY 2>/dev/null
+    fi
+}
+
+display_responds() {
+    [[ -n $1 ]] && DISPLAY="$1" "$xset" q >/dev/null 2>&1
+}
+
+report_display_failure() {
+    if [[ -z $1 ]]; then
+        fail "No DISPLAY in this shell or macOS launchd session. Open XQuartz from your macOS desktop, then try in a fresh Terminal. After a new XQuartz install, log out of macOS and back in first."
+    fi
+    fail "Cannot connect to DISPLAY=$1. Check that the display is running and that XAUTHORITY, if set, points to its readable authority file."
+}
+
+prepare_display() {
+    local display attempt
+    need_tool "$xset"
+
+    display=$(resolve_display)
+    if ! display_responds "$display"; then
+        # A nonlocal inherited display may be an existing SSH forward.
+        case ${DISPLAY:-} in
+            ''|:*|unix:*|/*) ;;
+            *) report_display_failure "$display" ;;
+        esac
+
+        open -g -a XQuartz || fail "Could not start XQuartz. Check that XQuartz.app is installed."
+        for ((attempt = 0; attempt < 40; attempt++)); do
+            display=$(resolve_display)
+            if display_responds "$display"; then
+                break
+            fi
+            [[ $attempt -lt 39 ]] || report_display_failure "$display"
+            sleep 0.25
+        done
+    fi
+
+    export DISPLAY="$display"
+}
+
+doctor() {
+    local display
+    need_tool "$xset"
+    need_tool "$xauth"
+    printf 'XQuartz tools: %s\n' "$xquartz_bin"
+
+    display=$(resolve_display)
+    display_responds "$display" || report_display_failure "$display"
+    printf 'X11 connection: OK (DISPLAY=%s)\n' "$display"
+}
+
+case ${1:-help} in
+    help|-h|--help)
+        usage
+        ;;
+    doctor)
+        shift
+        [[ ${1:-} != -h && ${1:-} != --help ]] || { usage; exit 0; }
+        [[ $# -eq 0 ]] || usage_error "doctor takes no arguments."
+        doctor
+        ;;
+    run)
+        shift
+        [[ ${1:-} != -h && ${1:-} != --help ]] || { usage; exit 0; }
+        [[ ${1:-} != -- ]] || shift
+        [[ $# -gt 0 ]] || usage_error "run requires a program."
+        prepare_display
+        case ":${PATH:-}:" in
+            *":$xquartz_bin:"*) ;;
+            *) export PATH="${PATH:+$PATH:}$xquartz_bin" ;;
+        esac
+        exec -- "$@"
+        ;;
+    demo)
+        shift
+        [[ ${1:-} != -h && ${1:-} != --help ]] || { usage; exit 0; }
+        [[ $# -eq 0 ]] || usage_error "demo takes no arguments."
+        need_tool "$xquartz_bin/xclock"
+        prepare_display
+        exec "$xquartz_bin/xclock"
+        ;;
+    ssh)
+        shift
+        ssh_forwarding=(-X -o ForwardX11Trusted=no)
+        if [[ ${1:-} == --trusted ]]; then
+            ssh_forwarding=(-Y)
+            shift
+        fi
+        [[ ${1:-} != -h && ${1:-} != --help ]] || { usage; exit 0; }
+        [[ $# -gt 0 && ( $# -gt 1 || $1 != -- ) ]] || usage_error "ssh requires a destination."
+        need_tool "$xauth"
+        # OpenSSH uses this path in a shell command.
+        [[ $xauth =~ ^/[[:alnum:]_./-]+$ ]] ||
+            fail "For SSH, XQUARTZ_BIN must be an absolute path without shell special characters."
+        prepare_display
+        # A multiplexed session would inherit its master's X11 settings.
+        exec ssh "${ssh_forwarding[@]}" -S none -o "XAuthLocation=$xauth" "$@"
+        ;;
+    *)
+        usage_error "Unknown command: $1"
+        ;;
+esac

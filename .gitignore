@@ -1,0 +1,6 @@
+/build/
+/guest/macdisplay-demo
+/guest/macdisplay-wayland
+/guest/xdg-shell-client-protocol.h
+/guest/xdg-shell-server-protocol.h
+/guest/xdg-shell-protocol.c
