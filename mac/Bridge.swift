@@ -32,6 +32,7 @@ Usage: macdisplay-wayland DESTINATION [REMOTE_EXECUTABLE [ARGS...]]
 DESTINATION is an SSH host alias or user@host. The default remote command is
 macdisplay-wayland, and its default socket is wayland-mac.
 --exec runs a local transport command instead of SSH.
+MDB_SSH_OPTIONS may hold extra ssh(1) options, e.g. "-F cfg -p 2222".
 """
 
 private func shellQuote(_ argument: String) -> String {
@@ -46,7 +47,10 @@ private func transport(_ arguments: [String]) throws -> (URL, [String]) {
     }
     guard !first.hasPrefix("-"), !first.isEmpty else { throw BridgeError(usage) }
     let remote = arguments.count == 1 ? ["macdisplay-wayland"] : Array(arguments.dropFirst())
-    return (URL(fileURLWithPath: "/usr/bin/ssh"), ["-T", "-x", "--", first, remote.map(shellQuote).joined(separator: " ")])
+    // MDB_SSH_OPTIONS: extra whitespace-separated ssh(1) options, e.g. "-F cfg -p 2222".
+    let extra = ProcessInfo.processInfo.environment["MDB_SSH_OPTIONS"]?
+        .split(whereSeparator: \.isWhitespace).map(String.init) ?? []
+    return (URL(fileURLWithPath: "/usr/bin/ssh"), ["-T", "-x"] + extra + ["--", first, remote.map(shellQuote).joined(separator: " ")])
 }
 
 private struct Header {

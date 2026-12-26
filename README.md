@@ -14,22 +14,30 @@ The Wayland demo running on Linux, shown as two native macOS windows on the desk
 ![Second Wayland demo window](docs/screenshots/wayland-second-window.png)
 ![Sway running nested, with a foot terminal](docs/screenshots/wayland-sway-nested.png)
 ![Sway started via easy.sh](docs/screenshots/easy-sway.png)
+![Sway via easy.sh zero-argument VM mode](docs/screenshots/easy-vm-sway.png)
 
 ## Wayland
 
 On the Mac, install the Apple Command Line Tools if needed, then run `make`
 from this directory. The viewer is `build/macdisplay-wayland`.
 
-Once the guest component below is built, `easy.sh` starts everything with one
-command — viewer, guest compositor, and sway nested inside it:
+`easy.sh` automates the whole flow — viewer build, guest build on the host,
+runtime directory, and startup:
 
 ```sh
-./easy.sh user@linux-host          # sway nested, shown on your Mac
+./easy.sh                          # auto-detect host, else boot a built-in VM
+./easy.sh user@linux-host          # explicit SSH host, sway nested
 ./easy.sh user@linux-host demo     # just the demo app window
+./easy.sh --vm                     # force the built-in Alpine VM
 ```
 
-Ctrl+C stops both sides. Set `MDB_SSH="ssh -F cfg -p 2222"` if your SSH setup
-needs extra options.
+With no arguments it uses the first reachable Linux alias from
+`~/.ssh/config`; if there is none, it boots a built-in ephemeral Alpine VM
+(using the portable QEMU and ISO from `~/Library/Application Support/NixOS
+Disk`), installs sway and the build dependencies inside it, and stays running
+for instant reuse on the next run (`MDB_VM_STOP=1 ./easy.sh` shuts it down on
+exit). Ctrl+C stops sway/the demo and the viewer. Set
+`MDB_SSH="ssh -F cfg -p 2222"` if your SSH setup needs extra options.
 
 On the Linux host, install the compiler and Wayland development dependencies
 (Debian/Ubuntu package names):
