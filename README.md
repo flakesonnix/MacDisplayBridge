@@ -5,6 +5,13 @@ XQuartz in rootless mode. Wayland apps connect to a small compositor on Linux;
 the macOS viewer creates an AppKit window for each Wayland toplevel. Run the
 Linux apps on an SSH-accessible machine or VM.
 
+## Screenshots
+
+The Wayland demo running on Linux, shown as two native macOS windows:
+
+![Wayland demo window](docs/screenshots/wayland-demo.png)
+![Second Wayland demo window](docs/screenshots/wayland-second-window.png)
+
 ## Wayland
 
 On the Mac, install the Apple Command Line Tools if needed, then run `make`
