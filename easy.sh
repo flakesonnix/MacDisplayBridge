@@ -3,14 +3,29 @@
 #
 #   ./easy.sh user@linux-host          # sway nested, shown on your Mac
 #   ./easy.sh user@linux-host demo     # just the demo app window
-# (replace user@linux-host with your real SSH destination or ~/.ssh/config alias)
+#   MDB_HOST=user@linux-host ./easy.sh sway
+# (replace user@linux-host with your real SSH destination or ~/.ssh/config alias;
+#  host and mode can be given in either order)
 #
 # Prerequisite: the guest is built in ~/macdisplay-guest on the Linux host
 # (see README). Ctrl+C stops both sway and the viewer.
 set -euo pipefail
 
-HOST=${1:?usage: ./easy.sh user@linux-host [sway|demo]  (use your real SSH host or alias)}
-MODE=${2:-sway}
+usage() {
+    echo "usage: ./easy.sh user@linux-host [sway|demo]   (mode and host in any order)" >&2
+    echo "       MDB_HOST=user@linux-host ./easy.sh [sway|demo]" >&2
+    exit 2
+}
+
+HOST=${MDB_HOST:-}
+MODE=sway
+for arg in "$@"; do
+    case "$arg" in
+        sway|demo) MODE=$arg ;;
+        *) [ -z "$HOST" ] && HOST=$arg || usage ;;
+    esac
+done
+[ -n "$HOST" ] || usage
 ROOT=$(cd -- "$(dirname -- "$0")" && pwd)
 cd "$ROOT"
 
@@ -40,5 +55,5 @@ trap 'kill $VIEWER 2>/dev/null || true' EXIT INT TERM
 case "$MODE" in
     sway) "${SSH[@]}" "$HOST" "$RT WLR_BACKENDS=wayland WAYLAND_DISPLAY=wayland-mac sway" ;;
     demo) "${SSH[@]}" "$HOST" "$RT WAYLAND_DISPLAY=wayland-mac ./macdisplay-guest/macdisplay-demo" ;;
-    *) echo "usage: ./easy.sh user@linux-host [sway|demo]" >&2; exit 2 ;;
+    *) usage ;;
 esac
