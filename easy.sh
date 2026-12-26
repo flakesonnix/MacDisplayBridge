@@ -226,8 +226,8 @@ fi
 VIEWER=$!
 cleanup() {
     kill ${VIEWER:-} 2>/dev/null || true
-    if [ "$VMODE" = 1 ] && [ "${MDB_VM_STOP:-0}" = 1 ]; then
-        ssh -F "$VM_DIR/ssh_config" -o BatchMode=yes -o ConnectTimeout=5 wayland-vm poweroff 2>/dev/null || true
+    if [ "$VMODE" = 1 ] && [ "${MDB_VM_STOP:-0}" = 1 ] && [ -f "$VM_DIR/qemu.pid" ]; then
+        kill "$(cat "$VM_DIR/qemu.pid")" 2>/dev/null || true
     fi
 }
 trap cleanup EXIT INT TERM
