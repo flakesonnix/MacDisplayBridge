@@ -3,12 +3,13 @@
 #
 #   ./easy.sh user@linux-host          # sway nested, shown on your Mac
 #   ./easy.sh user@linux-host demo     # just the demo app window
+# (replace user@linux-host with your real SSH destination or ~/.ssh/config alias)
 #
 # Prerequisite: the guest is built in ~/macdisplay-guest on the Linux host
 # (see README). Ctrl+C stops both sway and the viewer.
 set -euo pipefail
 
-HOST=${1:?usage: ./easy.sh user@linux-host [sway|demo]}
+HOST=${1:?usage: ./easy.sh user@linux-host [sway|demo]  (use your real SSH host or alias)}
 MODE=${2:-sway}
 ROOT=$(cd -- "$(dirname -- "$0")" && pwd)
 cd "$ROOT"
@@ -21,8 +22,11 @@ RT='XDG_RUNTIME_DIR=$HOME/.macdisplay-runtime'
 
 [ -x build/macdisplay-wayland ] || make >/dev/null
 
+"${SSH[@]}" -o ConnectTimeout=10 "$HOST" true \
+    || { echo "easy.sh: cannot SSH to '$HOST'. Replace the placeholder with a real destination, e.g. ./easy.sh user@192.168.1.10 or an alias from ~/.ssh/config (see 'ssh -G <alias>')." >&2; exit 1; }
+
 "${SSH[@]}" "$HOST" "mkdir -p \$HOME/.macdisplay-runtime && chmod 700 \$HOME/.macdisplay-runtime && test -x \$HOME/macdisplay-guest/macdisplay-wayland" \
-    || { echo "easy.sh: guest build not found at ~/macdisplay-guest — see README" >&2; exit 1; }
+    || { echo "easy.sh: SSH works, but the guest build is missing at ~/macdisplay-guest on '$HOST' — build it first (see README)" >&2; exit 1; }
 
 # Viewer in the background: runs the guest compositor over SSH.
 ./build/macdisplay-wayland "$HOST" sh -c "$RT exec ./macdisplay-guest/macdisplay-wayland" &
