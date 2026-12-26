@@ -12,6 +12,7 @@ The Wayland demo running on Linux, shown as two native macOS windows on the desk
 ![Wayland demo windows on the macOS desktop](docs/screenshots/wayland-desktop.png)
 ![Wayland demo window](docs/screenshots/wayland-demo.png)
 ![Second Wayland demo window](docs/screenshots/wayland-second-window.png)
+![Sway running nested, with a foot terminal](docs/screenshots/wayland-sway-nested.png)
 
 ## Wayland
 
@@ -75,6 +76,21 @@ memory buffers, and basic input. GPU buffers, popups, subsurfaces, clipboard,
 drag and drop, IMEs, and non-US keyboard layouts are outside this first version.
 An app that requests an `xdg_popup` is disconnected. Toolkit compatibility
 depends on which Wayland features the app requires.
+
+### Nested compositors (sway)
+
+A wlroots-based compositor can run nested inside the bridge, as a Wayland
+client of it. With the viewer running on the Mac, start sway on Linux with
+the wayland backend:
+
+```sh
+ssh user@linux-host 'WLR_BACKENDS=wayland WAYLAND_DISPLAY=wayland-mac sway'
+```
+
+Sway's output appears as a macOS window (title `wlroots - WL-1`), and apps
+launched inside sway connect to sway's own socket as usual. Tested with sway
+1.12 / wlroots 0.20 rendering through the software (pixman) renderer; expect
+software-rendering performance.
 
 ## X11
 
