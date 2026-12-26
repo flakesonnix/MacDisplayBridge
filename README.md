@@ -7,8 +7,9 @@ Linux apps on an SSH-accessible machine or VM.
 
 ## Screenshots
 
-The Wayland demo running on Linux, shown as two native macOS windows:
+The Wayland demo running on Linux, shown as two native macOS windows on the desktop:
 
+![Wayland demo windows on the macOS desktop](docs/screenshots/wayland-desktop.png)
 ![Wayland demo window](docs/screenshots/wayland-demo.png)
 ![Second Wayland demo window](docs/screenshots/wayland-second-window.png)
 
